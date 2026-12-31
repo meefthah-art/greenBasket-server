@@ -7,7 +7,27 @@ import dashboard from './src/dashboard.js'
 import ai from './src/ai.js'
 
 const app = express()
-app.use(cors({ origin: process.env.CLIENT_URL?.split(',') }))
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        origin.endsWith('.vercel.app') ||
+        origin.startsWith('http://localhost:')
+      ) {
+        return cb(null, true)
+      }
+      cb(new Error('Not allowed by CORS'))
+    },
+    credentials: true,
+  })
+)
 app.use(express.json())
 app.get('/', (req, res) => res.send('GreenBasket API is running'))
 app.use('/api', auth, shop, ai, orders, dashboard)
